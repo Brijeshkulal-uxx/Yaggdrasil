@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Emergency Blood Request · Yaggdrasil{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 24px;">
+  <div style="text-align: center; margin-bottom: 28px;">
+    <span class="badge-status badge-critical" style="font-size:0.85rem; padding:6px 14px; margin-bottom:10px;">
+      🚨 Hospital Emergency Desk
+    </span>
+    <h1 style="font: 800 2.2rem var(--font-head); color: var(--ink-900); margin: 6px 0;">
+      Submit an Emergency Blood Request
+    </h1>
+    <p style="color: var(--ink-700); font-size: 1rem; max-width: 60ch; margin: 0 auto;">
+      Broadcast an immediate blood requirement to nearby volunteer donors and local blood banks.
+    </p>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 1.15fr 1fr; gap:32px; align-items:start; margin-bottom:50px;">
+    <!-- Blood Request Submission Form -->
+    <div class="card-modern">
+      <h3 style="font:700 1.35rem var(--font-head); margin-bottom:16px; color:var(--ink-900);">
+        Patient & Hospital Details
+      </h3>
+
+      {% if error %}
+        <div class="toast-banner toast-error">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6v4M10 14h.01"/></svg>
+          <span>{{ error }}</span>
+        </div>
+      {% endif %}
+
+      <form method="POST" action="/request-blood">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="patient_name" class="form-label">Patient Name *</label>
+            <input type="text" id="patient_name" name="patient_name" class="form-control" placeholder="e.g. Master Ayaan Khan" required>
+          </div>
+
+          <div class="form-group">
+            <label for="hospital_name" class="form-label">Hospital Name *</label>
+            <input type="text" id="hospital_name" name="hospital_name" class="form-control" placeholder="e.g. KMC Hospital" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="blood_group" class="form-label">Required Blood Group *</label>
+            <select id="blood_group" name="blood_group" class="form-control" required style="cursor: pointer;">
+              <option value="" disabled selected>Select blood type</option>
+              <option value="A+">A+ (A Positive)</option>
+              <option value="A-">A- (A Negative - Rare)</option>
+              <option value="B+">B+ (B Positive)</option>
+              <option value="B-">B- (B Negative - Rare)</option>
+              <option value="AB+">AB+ (AB Positive)</option>
+              <option value="AB-">AB- (AB Negative - Rare)</option>
+              <option value="O+">O+ (O Positive)</option>
+              <option value="O-">O- (O Negative - Rare)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="units" class="form-label">Number of Units (Bags) *</label>
+            <input type="number" id="units" name="units" class="form-control" min="1" max="10" value="2" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="location" class="form-label">Hospital City / Area *</label>
+            <input type="text" id="location" name="location" class="form-control" placeholder="e.g. Mangaluru, Karnataka" required>
+          </div>
+
+          <div class="form-group">
+            <label for="contact_phone" class="form-label">Contact Phone Number *</label>
+            <input type="tel" id="contact_phone" name="contact_phone" class="form-control" placeholder="+91 98765 43210" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="emergency_level" class="form-label">Emergency Level *</label>
+            <select id="emergency_level" name="emergency_level" class="form-control" required>
+              <option value="Critical">🔴 Critical (Immediate / Surgery)</option>
+              <option value="Urgent" selected>🟠 Urgent (Within 24 Hours)</option>
+              <option value="Standard">🔵 Standard (Scheduled Requirement)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="required_date" class="form-label">Required Date *</label>
+            <input type="date" id="required_date" name="required_date" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="additional_info" class="form-label">Additional Clinical Notes (Optional)</label>
+          <textarea id="additional_info" name="additional_info" class="form-control" placeholder="e.g. Emergency surgery scheduled at 8 AM, ICU Ward 4, attendant contact..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%; margin-top:8px;">
+          🚨 Broadcast Emergency Blood Request
+        </button>
+      </form>
+    </div>
+
+    <!-- Active Requests Feed Column -->
+    <div>
+      <div class="card-modern" style="padding: 24px;">
+        <h3 style="font:700 1.25rem var(--font-head); color:var(--ink-900); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+          <span>📢 Active Blood Broadcasts</span>
+        </h3>
+        <p style="font-size:0.86rem; color:var(--ink-700); margin-bottom:16px;">
+          Current open requests in the network. If you match the requested blood group, please reach out to the contact number directly.
+        </p>
+
+        {% if requests %}
+          <div style="display:flex; flex-direction:column; gap:14px; max-height:640px; overflow-y:auto; padding-right:4px;">
+            {% for req in requests %}
+              <div style="background:#fff; border:1px solid var(--line); border-left:4px solid {% if req.emergency_level == 'Critical' %}var(--crit){% else %}var(--warn){% endif %}; border-radius:12px; padding:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                  <div>
+                    <strong style="color:var(--ink-900); font-size:1rem;">{{ req.patient_name }}</strong>
+                    <div style="font-size:0.82rem; color:var(--ink-700);">🏥 {{ req.hospital_name }} · 📍 {{ req.location }}</div>
+                  </div>
+                  <span class="blood-badge" style="width:34px; height:34px; font-size:0.9rem; border-radius:10px;">
+                    {{ req.blood_group }}
+                  </span>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--ink-500); margin-bottom:10px;">
+                  <span><strong>{{ req.units }} Unit(s)</strong> needed</span>
+                  <span>Date: {{ req.required_date }}</span>
+                </div>
+
+                <div style="display:flex; gap:8px;">
+                  <a href="tel:{{ req.contact_phone }}" class="btn btn-primary btn-sm" style="flex:1;">
+                    Call: {{ req.contact_phone }}
+                  </a>
+                  <a href="https://wa.me/{{ req.contact_phone | replace('+', '') | replace(' ', '') }}?text=Hello,%20I%20am%20calling%20regarding%20your%20emergency%20blood%20request%20on%20Yaggdrasil." target="_blank" rel="noopener" class="btn btn-secondary btn-sm" title="WhatsApp">
+                    💬
+                  </a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="text-align:center; padding:20px; color:var(--ink-500);">
+            No active emergency requests right now.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Set default required date to today
+  const dateInput = document.getElementById("required_date");
+  if (dateInput && !dateInput.value) {
+    dateInput.value = new Date().toISOString().split("T")[0];
+  }
+</script>
+{% endblock %}

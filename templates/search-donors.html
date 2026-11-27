@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}Search Blood Donors · Yaggdrasil{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 24px;">
+  <div style="text-align: center; margin-bottom: 24px;">
+    <h1 style="font: 800 2.2rem var(--font-head); color: var(--ink-900); margin-bottom: 8px;">
+      Search Blood Donors
+    </h1>
+    <p style="color: var(--ink-700); font-size: 1rem; max-width: 60ch; margin: 0 auto;">
+      Filter by blood group, search by location, or use GPS to locate available lifesavers in your immediate vicinity.
+    </p>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <div class="search-bar-card">
+    <!-- Blood Group Pills -->
+    <div style="font-size:0.86rem; font-weight:700; color:var(--ink-700); margin-bottom:10px;">
+      SELECT BLOOD GROUP:
+    </div>
+    <div class="blood-group-pills">
+      {% set groups = ['All', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+      {% for g in groups %}
+        <a href="?group={{ g }}&loc={{ location_query or '' }}&lat={{ user_lat or '' }}&lng={{ user_lng or '' }}"
+           class="blood-pill {% if selected_group == g or (not selected_group and g == 'All') %}active{% endif %}">
+          {{ g }} {% if g in ['O-', 'A-', 'B-', 'AB-'] %}⭐{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- Search Form -->
+    <form method="GET" action="/donors" id="searchForm" class="search-form-grid">
+      <input type="hidden" name="group" id="filterGroup" value="{{ selected_group or 'All' }}">
+      <input type="hidden" name="lat" id="userLat" value="{{ user_lat or '' }}">
+      <input type="hidden" name="lng" id="userLng" value="{{ user_lng or '' }}">
+
+      <div style="position:relative;">
+        <input type="text" name="loc" id="searchLocation" class="form-control"
+               placeholder="Search by city or area (e.g. Mangaluru, Bengaluru, Mumbai)..."
+               value="{{ location_query or '' }}">
+      </div>
+
+      <button type="button" id="nearMeBtn" class="btn btn-secondary" title="Use current GPS location to find donors nearby">
+        📍 Near Me (GPS)
+      </button>
+
+      <button type="submit" class="btn btn-primary">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Search Donors
+      </button>
+    </form>
+
+    <div id="gpsStatus" style="font-size:0.84rem; color:var(--red-600); margin-top:10px; min-height:1.2em;"></div>
+  </div>
+
+  <!-- Interactive GPS Donor Map -->
+  <div style="margin-bottom: 24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="font:700 1.25rem var(--font-head); color:var(--ink-900); margin:0;">
+        🗺️ Interactive Donor Radar Map
+      </h3>
+      <span style="font-size:0.88rem; color:var(--ink-500);">
+        Showing <strong>{{ donors | length }}</strong> donor(s)
+      </span>
+    </div>
+
+    <div id="donorsMap" class="donors-map-container" role="region" aria-label="Interactive Map of Blood Donors"></div>
+  </div>
+
+  <!-- Donor Cards Grid -->
+  <div>
+    <h3 style="font:700 1.25rem var(--font-head); color:var(--ink-900); margin-bottom:16px;">
+      Registered Donors
+    </h3>
+
+    {% if donors %}
+      <div class="donors-grid">
+        {% for d in donors %}
+          <article class="donor-card" data-lat="{{ d.latitude or '' }}" data-lng="{{ d.longitude or '' }}">
+            <div>
+              <div class="donor-card-top">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div class="donor-avatar-circle">
+                    {{ d.name[0] }}
+                  </div>
+                  <div>
+                    <h4 class="donor-name">{{ d.name }}</h4>
+                    <span class="badge-status {% if d.is_available %}badge-available{% else %}badge-unavailable{% endif %}">
+                      {% if d.is_available %}🟢 Available{% else %}⚪ Unavailable{% endif %}
+                    </span>
+                  </div>
+                </div>
+
+                <span class="blood-badge {% if d.is_rare %}blood-badge--rare{% endif %}" title="Blood Group {{ d.blood_group }}">
+                  {{ d.blood_group }}
+                </span>
+              </div>
+
+              <ul class="donor-details">
+                <li>
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a8 8 0 0 0-8 8c0 5 8 12 8 12s8-7 8-12a8 8 0 0 0-8-8Z"/></svg>
+                  <span>{{ d.location }}</span>
+                </li>
+                {% if d.distance_km is not none %}
+                  <li style="color:var(--red-600); font-weight:700;">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span>{{ d.distance_km }} km away from you</span>
+                  </li>
+                {% endif %}
+                <li>
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                  <span>Age: {{ d.age }} · {{ d.gender }}</span>
+                </li>
+                <li>
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5c-3.2 4.2-6.5 7.6-6.5 11.6a6.5 6.5 0 0 0 13 0c0-4-3.3-7.4-6.5-11.6Z"/></svg>
+                  <span>{{ d.total_donations }} donation(s) logged</span>
+                </li>
+              </ul>
+
+              {% if d.bio %}
+                <p style="font-size:0.84rem; color:var(--ink-500); margin:0 0 14px; font-style:italic;">
+                  "{{ d.bio }}"
+                </p>
+              {% endif %}
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:14px; border-top:1px solid var(--line); padding-top:14px;">
+              <a href="tel:{{ d.phone }}" class="btn btn-primary btn-sm" style="flex:1;">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                Call
+              </a>
+              <a href="https://wa.me/{{ d.phone | replace('+', '') | replace(' ', '') }}?text=Hello%20{{ d.name }},%20I%20found%20your%20blood%20donor%20profile%20on%20Yaggdrasil." target="_blank" rel="noopener" class="btn btn-secondary btn-sm" title="WhatsApp Chat">
+                💬 Chat
+              </a>
+              <a href="mailto:{{ d.email }}" class="btn btn-secondary btn-sm" title="Send Email">
+                ✉️
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card-modern" style="text-align:center; padding:40px;">
+        <div style="font-size:2.5rem; margin-bottom:12px;">🔍</div>
+        <h3 style="color:var(--ink-900); font:700 1.3rem var(--font-head); margin-bottom:6px;">No donors found</h3>
+        <p style="color:var(--ink-700); margin-bottom:16px;">Try clearing filters or broadening your search location.</p>
+        <a href="/donors" class="btn btn-primary btn-sm">Clear All Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Initialize Leaflet Map
+  const map = L.map("donorsMap", { zoomControl: true }).setView([12.9716, 77.5946], 6);
+
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  // Donor markers layer
+  const markersLayer = L.featureGroup().addTo(map);
+
+  // Parse donors data from Jinja
+  const donorsList = [
+    {% for d in donors %}
+      {% if d.latitude and d.longitude %}
+        {
+          name: {{ d.name | tojson }},
+          group: {{ d.blood_group | tojson }},
+          location: {{ d.location | tojson }},
+          phone: {{ d.phone | tojson }},
+          lat: {{ d.latitude }},
+          lng: {{ d.longitude }},
+          is_rare: {{ 'true' if d.is_rare else 'false' }},
+          is_available: {{ 'true' if d.is_available else 'false' }},
+          distance_km: {{ d.distance_km if d.distance_km is not none else 'null' }}
+        },
+      {% endif %}
+    {% endfor %}
+  ];
+
+  // Draw donor markers
+  donorsList.forEach(d => {
+    const isRare = d.is_rare;
+    const bgCol = isRare ? "#FFB300" : "#C62828";
+
+    const customIcon = L.divIcon({
+      className: "custom-donor-pin",
+      html: `<div style="background:${bgCol}; color:#fff; font-weight:800; font-size:11px; width:30px; height:30px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); display:grid; place-items:center; border:2px solid #fff; box-shadow:0 3px 8px rgba(0,0,0,0.3);"><span style="transform:rotate(45deg);">${d.group}</span></div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 30],
+      popupAnchor: [0, -28]
+    });
+
+    const popupHtml = `
+      <div style="font-family:var(--font-body); font-size:13px; line-height:1.4;">
+        <strong style="font-size:15px; color:#B71C1C; display:block; margin-bottom:2px;">${d.name}</strong>
+        <span style="font-weight:700;">Blood Group:</span> ${d.group} ${d.is_rare ? '⭐ (Rare)' : ''}<br>
+        <span style="font-weight:700;">Status:</span> ${d.is_available ? '🟢 Ready to Donate' : '⚪ Unavailable'}<br>
+        <span style="font-weight:700;">Location:</span> ${d.location}<br>
+        ${d.distance_km ? `<strong>Distance:</strong> ${d.distance_km} km away<br>` : ''}
+        <div style="margin-top:8px;">
+          <a href="tel:${d.phone}" style="display:inline-block; padding:4px 10px; background:#C62828; color:#fff; text-decoration:none; border-radius:6px; font-weight:700; font-size:11px;">Call Donor</a>
+        </div>
+      </div>
+    `;
+
+    L.marker([d.lat, d.lng], { icon: customIcon })
+      .bindPopup(popupHtml)
+      .addTo(markersLayer);
+  });
+
+  if (donorsList.length > 0) {
+    map.fitBounds(markersLayer.getBounds(), { padding: [50, 50], maxZoom: 14 });
+  }
+
+  // Geolocation Handler
+  const nearMeBtn = document.getElementById("nearMeBtn");
+  const userLatInput = document.getElementById("userLat");
+  const userLngInput = document.getElementById("userLng");
+  const gpsStatus = document.getElementById("gpsStatus");
+  const searchForm = document.getElementById("searchForm");
+
+  if (nearMeBtn) {
+    nearMeBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        gpsStatus.textContent = "Geolocation is not supported by your browser.";
+        return;
+      }
+      gpsStatus.style.color = "var(--red-600)";
+      gpsStatus.textContent = "Detecting your location...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          userLatInput.value = lat;
+          userLngInput.value = lng;
+
+          // Add user pin on map
+          const userIcon = L.divIcon({
+            className: "user-loc-pin",
+            html: `<div style="background:#2E7D32; color:#fff; font-size:14px; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; border:3px solid #fff; box-shadow:0 0 10px rgba(46,125,50,0.6);">📍</div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+          });
+          L.marker([lat, lng], { icon: userIcon }).bindPopup("<strong>You are here</strong>").addTo(map);
+          map.setView([lat, lng], 12);
+
+          gpsStatus.style.color = "#2E7D32";
+          gpsStatus.textContent = "✓ Location detected! Sorting donors by nearest distance...";
+
+          // Submit form to fetch nearest donors
+          setTimeout(() => {
+            searchForm.submit();
+          }, 800);
+        },
+        () => {
+          gpsStatus.textContent = "Location permission was denied. You can search by entering your city name above.";
+        }
+      );
+    });
+  }
+</script>
+{% endblock %}

@@ -30,23 +30,23 @@ FIREBASE_CREDENTIALS_PATH = Path(
 )
 
 
-def init_firebase() -> firestore.Client:
-    """Initialise Firebase Admin once and return a Firestore client."""
+def init_firebase():
+    """Initialise Firebase Admin if credentials exist; otherwise gracefully return None."""
     try:
-        firebase_admin.get_app()  # already initialised (e.g. uvicorn --reload)
+        return firebase_admin.get_app()
     except ValueError:
         if not FIREBASE_CREDENTIALS_PATH.exists():
-            raise FileNotFoundError(
-                f"Firebase service account key not found at "
-                f"'{FIREBASE_CREDENTIALS_PATH}'. Download it from Firebase "
-                f"Console > Project settings > Service accounts."
+            logger.warning(
+                f"Firebase service account key not found at '{FIREBASE_CREDENTIALS_PATH}'. "
+                "Falling back to SQLite database mode."
             )
+            return None
         cred = credentials.Certificate(str(FIREBASE_CREDENTIALS_PATH))
         firebase_admin.initialize_app(cred)
-    return firestore.client()
+        return firestore.client()
 
 
-db: firestore.Client = init_firebase()
+db = init_firebase()
 
 
 class Collections:

@@ -16,10 +16,10 @@
    ============================================================ */
 
 window.AUTH_CONFIG = {
-  // TODO(backend): e.g. "/api/auth/login"
-  loginEndpoint: null,
+  // Connected to FastAPI backend auth endpoint
+  loginEndpoint: "/api/auth/login",
 
-  // TODO(backend): where to go after a successful login, e.g. "/dashboard"
+  // Where to go after a successful login
   redirectAfterLogin: "/dashboard",
 
   // Set true ONLY when Google OAuth is implemented in googleSignIn() below.
@@ -27,11 +27,11 @@ window.AUTH_CONFIG = {
   googleEnabled: false,
 
   // Page links (adjust to your router paths)
-  registerUrl: "register.html",
-  forgotPasswordUrl: "forgot-password.html",
+  registerUrl: "/register",
+  forgotPasswordUrl: "#",
 
   // Minimum password length checked client-side. Match your backend rule.
-  minPasswordLength: 8,
+  minPasswordLength: 6,
 };
 
 class AuthError extends Error {

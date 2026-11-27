@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile · Yaggdrasil{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 24px;">
+  <div style="text-align: center; margin-bottom: 24px;">
+    <h1 style="font: 800 2.2rem var(--font-head); color: var(--ink-900); margin-bottom: 6px;">
+      User Profile & Settings
+    </h1>
+    <p style="color: var(--ink-700); font-size: 0.95rem; margin: 0;">
+      Manage your personal donor credentials, location, and availability preferences.
+    </p>
+  </div>
+
+  {% if success %}
+    <div class="toast-banner toast-success">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+      <span>{{ success }}</span>
+    </div>
+  {% endif %}
+
+  {% if error %}
+    <div class="toast-banner toast-error">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6v4M10 14h.01"/></svg>
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns: 1fr 2fr; gap:28px; align-items:start; margin-bottom:40px;">
+    <!-- Profile Card (Left) -->
+    <div class="card-modern" style="text-align:center;">
+      <div style="width:90px; height:90px; margin:0 auto 16px; border-radius:28px; background:linear-gradient(135deg, var(--red-500), var(--red-700)); color:#fff; display:grid; place-items:center; font:800 2.4rem var(--font-head); box-shadow:0 12px 24px -6px rgba(198,40,40,0.6);">
+        {{ current_user.name[0] }}
+      </div>
+
+      <h2 style="font:700 1.45rem var(--font-head); color:var(--ink-900); margin:0 0 6px;">
+        {{ current_user.name }}
+      </h2>
+      <p style="color:var(--ink-500); font-size:0.9rem; margin:0 0 14px;">
+        Member since {{ current_user.created_at[:10] }}
+      </p>
+
+      <div style="display:flex; justify-content:center; gap:8px; margin-bottom:20px;">
+        <span class="blood-badge {% if current_user.is_rare %}blood-badge--rare{% endif %}" style="font-size:1.1rem;">
+          {{ current_user.blood_group }}
+        </span>
+        <span class="badge-status {% if current_user.is_available %}badge-available{% else %}badge-unavailable{% endif %}" style="align-self:center;">
+          {% if current_user.is_available %}🟢 Available{% else %}⚪ Unavailable{% endif %}
+        </span>
+      </div>
+
+      <div style="background:#fafafa; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:18px; text-align:left;">
+        <div style="font-size:0.8rem; font-weight:700; color:var(--ink-500); text-transform:uppercase; margin-bottom:4px;">Donor Karma</div>
+        <div style="font:800 1.6rem var(--font-head); color:var(--red-700);">{{ current_user.points }} pts</div>
+        <div style="font-size:0.82rem; color:var(--ink-700); margin-top:2px;">{{ current_user.total_donations }} donation(s) completed</div>
+      </div>
+
+      <a href="/dashboard" class="btn btn-secondary btn-sm" style="width:100%;">
+        View Donor Dashboard &rarr;
+      </a>
+    </div>
+
+    <!-- Edit Form (Right) -->
+    <div class="card-modern">
+      <h3 style="font:700 1.35rem var(--font-head); margin-bottom:20px; color:var(--ink-900);">
+        Edit Personal Information
+      </h3>
+
+      <form method="POST" action="/profile">
+        <div class="form-group">
+          <label for="name" class="form-label">Full Name *</label>
+          <input type="text" id="name" name="name" class="form-control" required value="{{ current_user.name }}">
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="email" class="form-label">Email Address (Read-only)</label>
+            <input type="email" id="email" class="form-control" value="{{ current_user.email }}" readonly style="background:#f5f5f5; color:#777;">
+          </div>
+
+          <div class="form-group">
+            <label for="phone" class="form-label">Phone Number *</label>
+            <input type="tel" id="phone" name="phone" class="form-control" required value="{{ current_user.phone }}">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="blood_group" class="form-label">Blood Group *</label>
+            <select id="blood_group" name="blood_group" class="form-control" required>
+              {% for bg in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+                <option value="{{ bg }}" {% if current_user.blood_group == bg %}selected{% endif %}>
+                  {{ bg }} {% if bg in ['O-', 'A-', 'B-', 'AB-'] %}(Rare ⭐){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="gender" class="form-label">Gender *</label>
+            <select id="gender" name="gender" class="form-control" required>
+              <option value="Male" {% if current_user.gender == 'Male' %}selected{% endif %}>Male</option>
+              <option value="Female" {% if current_user.gender == 'Female' %}selected{% endif %}>Female</option>
+              <option value="Other" {% if current_user.gender == 'Other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="age" class="form-label">Age *</label>
+            <input type="number" id="age" name="age" class="form-control" min="18" max="70" required value="{{ current_user.age }}">
+          </div>
+
+          <div class="form-group">
+            <label for="location" class="form-label">Location (City, Area) *</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="location" name="location" class="form-control" required value="{{ current_user.location }}">
+              <button type="button" id="geoUpdateBtn" class="btn btn-secondary btn-sm" title="Refresh GPS coordinates">
+                📍 GPS
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <input type="hidden" id="latitude" name="latitude" value="{{ current_user.latitude or '' }}">
+        <input type="hidden" id="longitude" name="longitude" value="{{ current_user.longitude or '' }}">
+        <div id="geoUpdateStatus" style="font-size:0.82rem; color:#2E7D32; margin-top:-8px; margin-bottom:14px;"></div>
+
+        <div class="form-group">
+          <label for="bio" class="form-label">Donor Motto / Bio (Optional)</label>
+          <textarea id="bio" name="bio" class="form-control" style="height:70px;" placeholder="Tell people about your willingness to help or past donation experiences...">{{ current_user.bio or '' }}</textarea>
+        </div>
+
+        <div class="form-group" style="background:#fafafa; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:24px;">
+          <label style="display:flex; align-items:center; gap:10px; font-size:0.92rem; color:var(--ink-900); cursor:pointer; font-weight:600;">
+            <input type="checkbox" name="is_available" value="1" {% if current_user.is_available %}checked{% endif %} style="width:18px; height:18px; accent-color:var(--red-600);">
+            <span>I am currently available to be contacted for emergency blood donations.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+          Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const geoBtn = document.getElementById("geoUpdateBtn");
+  const latInput = document.getElementById("latitude");
+  const lngInput = document.getElementById("longitude");
+  const locInput = document.getElementById("location");
+  const statusEl = document.getElementById("geoUpdateStatus");
+
+  if (geoBtn) {
+    geoBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Geolocation is not supported by your browser.";
+        return;
+      }
+      statusEl.style.color = "var(--red-600)";
+      statusEl.textContent = "Detecting updated GPS coordinates...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          latInput.value = pos.coords.latitude;
+          lngInput.value = pos.coords.longitude;
+          statusEl.style.color = "#2E7D32";
+          statusEl.textContent = `✓ GPS Captured: (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+        },
+        () => {
+          statusEl.style.color = "var(--red-600)";
+          statusEl.textContent = "Location permission denied.";
+        }
+      );
+    });
+  }
+</script>
+{% endblock %}

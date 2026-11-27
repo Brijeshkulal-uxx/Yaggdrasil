@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Dashboard · Yaggdrasil{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 24px;">
+  <!-- Welcome Banner -->
+  <div class="card-modern" style="margin-bottom: 24px; {% if current_user.is_rare %}background: linear-gradient(135deg, rgba(255,255,255,0.95), #FFF8E1); border-color:#FFE082;{% endif %}">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <h1 style="font:800 2rem var(--font-head); color:var(--ink-900); margin:0;">
+            Welcome back, {{ current_user.name }}! 👋
+          </h1>
+          {% if current_user.is_rare %}
+            <span class="blood-badge blood-badge--rare" style="font-size:0.8rem; height:30px; padding:0 10px;" title="5x Lifesaver Boost Active">
+              ⭐ RARE DONOR
+            </span>
+          {% endif %}
+        </div>
+        <p style="color:var(--ink-700); font-size:0.95rem; margin:0;">
+          {% if current_user.is_rare %}
+            🎉 You have a rare blood type (<strong>{{ current_user.blood_group }}</strong>)! Your donations are especially vital for emergency transfusions.
+          {% else %}
+            Thank you for being part of the lifesaver community in <strong>{{ current_user.location }}</strong>.
+          {% endif %}
+        </p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/profile" class="btn btn-secondary btn-sm">Edit Profile</a>
+        <a href="/donors" class="btn btn-secondary btn-sm">Search Donors</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('logDonationCard').scrollIntoView({behavior:'smooth'});">
+          + Record Donation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Metrics & Availability Grid -->
+  <div style="display:grid; grid-template-columns: 1fr 2fr; gap:24px; margin-bottom:28px;">
+    <!-- Profile & Availability Card -->
+    <div class="card-modern">
+      <div style="text-align:center; margin-bottom:18px;">
+        <div class="blood-badge {% if current_user.is_rare %}blood-badge--rare{% endif %}" style="width:72px; height:72px; font-size:1.8rem; margin:0 auto 12px; border-radius:22px;">
+          {{ current_user.blood_group }}
+        </div>
+        <h3 style="font:700 1.3rem var(--font-head); margin:0 0 4px; color:var(--ink-900);">{{ current_user.name }}</h3>
+        <span style="font-size:0.88rem; color:var(--ink-500);">Age: {{ current_user.age }} · {{ current_user.gender }}</span>
+      </div>
+
+      <!-- Availability Switch -->
+      <div style="background:#fafafa; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:18px; text-align:center;">
+        <div style="font-size:0.85rem; font-weight:700; color:var(--ink-700); margin-bottom:8px;">
+          DONOR AVAILABILITY STATUS
+        </div>
+        <div style="display:flex; justify-content:center; align-items:center; gap:12px;">
+          <span id="availLabel" class="badge-status {% if current_user.is_available %}badge-available{% else %}badge-unavailable{% endif %}" style="font-size:0.9rem; padding:6px 14px;">
+            {% if current_user.is_available %}🟢 Ready to Donate{% else %}⚪ Currently Unavailable{% endif %}
+          </span>
+        </div>
+        <button type="button" id="toggleAvailBtn" class="btn btn-secondary btn-sm" style="margin-top:10px; width:100%;">
+          Switch Availability
+        </button>
+      </div>
+
+      <ul class="donor-details" style="font-size:0.9rem;">
+        <li>
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a8 8 0 0 0-8 8c0 5 8 12 8 12s8-7 8-12a8 8 0 0 0-8-8Z"/></svg>
+          <span><strong>Location:</strong> {{ current_user.location }}</span>
+        </li>
+        <li>
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span><strong>Phone:</strong> {{ current_user.phone }}</span>
+        </li>
+        <li>
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span><strong>Email:</strong> {{ current_user.email }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Impact Cards & Matching Requests -->
+    <div>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; margin-bottom:24px;">
+        <div class="stat-card" style="padding:18px;">
+          <div class="stat-number" style="font-size:1.9rem;">{{ current_user.total_donations }}</div>
+          <div class="stat-label">Total Donations</div>
+        </div>
+        <div class="stat-card" style="padding:18px;">
+          <div class="stat-number" style="font-size:1.9rem; color:#2E7D32;">{{ current_user.total_donations * 3 }}</div>
+          <div class="stat-label">Lives Touched</div>
+        </div>
+        <div class="stat-card" style="padding:18px;">
+          <div class="stat-number" style="font-size:1.9rem; color:#F57C00;">{{ current_user.points }}</div>
+          <div class="stat-label">Karma Points</div>
+        </div>
+      </div>
+
+      <!-- Urgent Requests Matching This Donor -->
+      <div class="card-modern">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h3 style="font:700 1.25rem var(--font-head); color:var(--ink-900); margin:0;">
+            🩸 Requests Matching Your Blood Group ({{ current_user.blood_group }})
+          </h3>
+          <a href="/request-blood" style="font-size:0.85rem; color:var(--red-600); text-decoration:none; font-weight:600;">View All &rarr;</a>
+        </div>
+
+        {% if matching_requests %}
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            {% for r in matching_requests %}
+              <div style="border:1.5px solid var(--line); border-radius:12px; padding:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#fff;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <strong style="color:var(--ink-900); font-size:1rem;">{{ r.patient_name }}</strong>
+                    <span class="blood-badge" style="width:28px; height:28px; font-size:0.75rem; border-radius:8px;">{{ r.blood_group }}</span>
+                    <span class="badge-status {% if r.emergency_level == 'Critical' %}badge-critical{% else %}badge-available{% endif %}">
+                      {{ r.emergency_level }} ({{ r.units }} Units)
+                    </span>
+                  </div>
+                  <div style="font-size:0.85rem; color:var(--ink-700); margin-top:4px;">
+                    🏥 {{ r.hospital_name }} · 📍 {{ r.location }} · Needed by: {{ r.required_date }}
+                  </div>
+                </div>
+
+                <a href="tel:{{ r.contact_phone }}" class="btn btn-primary btn-sm">
+                  Respond & Donate
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--ink-500); font-size:0.9rem; margin:0;">
+            No pending urgent requests for {{ current_user.blood_group }} right now. Thank you for staying available!
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Donation History & Log Donation Section -->
+  <div style="display:grid; grid-template-columns: 2fr 1.2fr; gap:24px; margin-bottom:40px;">
+    <!-- Donation History Table -->
+    <div class="card-modern">
+      <h3 style="font:700 1.25rem var(--font-head); color:var(--ink-900); margin-bottom:16px;">
+        📜 Your Donation History
+      </h3>
+
+      {% if donations %}
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.9rem; text-align:left;">
+            <thead>
+              <tr style="border-bottom:2px solid var(--line); color:var(--red-700);">
+                <th style="padding:10px;">Date</th>
+                <th style="padding:10px;">Hospital / Camp</th>
+                <th style="padding:10px;">Units</th>
+                <th style="padding:10px;">Notes</th>
+                <th style="padding:10px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in donations %}
+                <tr style="border-bottom:1px solid #f2f2f2;">
+                  <td style="padding:10px; font-weight:600;">{{ d.donation_date }}</td>
+                  <td style="padding:10px;">{{ d.hospital_or_camp }}</td>
+                  <td style="padding:10px; font-weight:700; color:var(--red-600);">{{ d.units }} Unit</td>
+                  <td style="padding:10px; color:var(--ink-500);">{{ d.notes or 'Voluntary donation' }}</td>
+                  <td style="padding:10px;"><span class="badge-status badge-available">Verified</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="text-align:center; padding:30px; color:var(--ink-500);">
+          <p>You haven't logged any donations yet. Click "Record Donation" to add your past lifesaving moments!</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Record Donation Form -->
+    <div class="card-modern" id="logDonationCard">
+      <h3 style="font:700 1.25rem var(--font-head); color:var(--ink-900); margin-bottom:14px;">
+        ➕ Record a Blood Donation
+      </h3>
+      <p style="font-size:0.86rem; color:var(--ink-700); margin-bottom:16px;">
+        Keep your donation timeline updated and earn up to 500 lifesaver points.
+      </p>
+
+      <form method="POST" action="/donations/record">
+        <div class="form-group">
+          <label for="hospital_or_camp" class="form-label">Hospital or Blood Bank Name *</label>
+          <input type="text" id="hospital_or_camp" name="hospital_or_camp" class="form-control" placeholder="e.g. Red Cross Blood Center" required>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="donation_date" class="form-label">Donation Date *</label>
+            <input type="date" id="donation_date" name="donation_date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="units" class="form-label">Units Donated</label>
+            <input type="number" id="units" name="units" class="form-control" value="1" min="1" max="3" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes" class="form-label">Notes (Optional)</label>
+          <input type="text" id="notes" name="notes" class="form-control" placeholder="e.g. Platelet drive, routine donation">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+          Save Donation & Earn Points
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Set today's date
+    const dateInput = document.getElementById("donation_date");
+
+    if (dateInput) {
+        const today = new Date();
+        const localDate = new Date(
+            today.getTime() - today.getTimezoneOffset() * 60000
+        ).toISOString().split("T")[0];
+
+        dateInput.value = localDate;
+    }
+
+    // Donor Availability Toggle
+    const toggleBtn = document.getElementById("toggleAvailBtn");
+    const availLabel = document.getElementById("availLabel");
+
+    if (toggleBtn && availLabel) {
+
+        toggleBtn.addEventListener("click", async function () {
+
+            toggleBtn.disabled = true;
+            toggleBtn.textContent = "Updating...";
+
+            try {
+
+                const response = await fetch(
+                    "/api/donor/availability",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Server error: " + response.status);
+                }
+
+                const data = await response.json();
+
+                if (data.success !== true) {
+                    throw new Error(data.message || "Update failed");
+                }
+
+                if (data.is_available) {
+
+                    availLabel.className =
+                        "badge-status badge-available";
+
+                    availLabel.textContent =
+                        "🟢 Ready to Donate";
+
+                } else {
+
+                    availLabel.className =
+                        "badge-status badge-unavailable";
+
+                    availLabel.textContent =
+                        "⚪ Currently Unavailable";
+                }
+
+            } catch (error) {
+
+                console.error("Availability error:", error);
+
+                alert(
+                    "Unable to update availability. Please try again."
+                );
+
+            } finally {
+
+                toggleBtn.disabled = false;
+                toggleBtn.textContent = "Switch Availability";
+
+            }
+
+        });
+
+    }
+
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In · Yaggdrasil Blood Donation{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 30px;">
+  <div class="form-card card-modern" style="max-width: 460px;">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div style="width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 20px; color: #fff; background: linear-gradient(145deg, var(--red-500), var(--red-700)); box-shadow: 0 14px 26px -10px rgba(198, 40, 40, .7); display: grid; place-items: center; animation: pulse-soft 2.5s infinite;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2.5c-3.2 4.2-6.5 7.6-6.5 11.6a6.5 6.5 0 0 0 13 0c0-4-3.3-7.4-6.5-11.6Z"/>
+          <path d="M8.5 14h2l1-2.2 1.6 4 1-1.8h1.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1 style="font: 700 1.85rem var(--font-head); margin-bottom: 6px; color: var(--ink-900);">Welcome Back!</h1>
+      <p style="color: var(--ink-500); font-size: 0.95rem; margin: 0;">Sign in to continue your lifesaving journey.</p>
+    </div>
+
+    {% if error %}
+      <div class="toast-banner toast-error">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6v4M10 14h.01"/></svg>
+        <span>{{ error }}</span>
+      </div>
+    {% endif %}
+
+    <form method="POST" action="/login{% if next_url %}?next={{ next_url }}{% endif %}">
+      <div class="form-group">
+        <label for="identifier" class="form-label">Email or Mobile Number</label>
+        <div style="position:relative;">
+          <input type="text" id="identifier" name="identifier" class="form-control" placeholder="Enter your email or mobile number" required value="{{ identifier or '' }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label for="password" class="form-label" style="margin:0;">Password</label>
+          <a href="#" style="font-size:0.82rem; color:var(--red-600); text-decoration:none;" onclick="alert('For password resets, contact your administrator or use the demo password: Password123!'); return false;">Forgot?</a>
+        </div>
+        <div style="position:relative;">
+          <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+          <button type="button" id="togglePw" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ink-500); cursor:pointer; padding:4px;" aria-label="Toggle password visibility">
+            👁️
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; color:var(--ink-700); cursor:pointer;">
+          <input type="checkbox" name="remember" checked style="accent-color:var(--red-600); width:16px; height:16px;">
+          <span>Remember me</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+        Sign In &rarr;
+      </button>
+    </form>
+
+    <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center;">
+      <p style="margin: 0; color: var(--ink-700); font-size: 0.92rem;">
+        Don't have an account? <a href="/register" style="color: var(--red-600); font-weight: 700; text-decoration: none;">Create Free Account</a>
+      </p>
+    </div>
+
+    <div style="margin-top: 16px; padding: 12px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 12px; font-size: 0.82rem; color: #7a5200; text-align: center;">
+      <strong>Demo Account:</strong> <code>brijesh@yaggdrasil.org</code> · Password: <code>Password123!</code>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const toggleBtn = document.getElementById("togglePw");
+  const pwInput = document.getElementById("password");
+  if (toggleBtn && pwInput) {
+    toggleBtn.addEventListener("click", () => {
+      pwInput.type = pwInput.type === "password" ? "text" : "password";
+    });
+  }
+</script>
+{% endblock %}
